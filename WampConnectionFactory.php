@@ -28,6 +28,7 @@ class WampConnectionFactory implements ConnectionFactory
      *   'initial_retry_delay' => 1.5,
      *   'max_retry_delay'     => 300,
      *   'retry_delay_growth'  => 1.5,
+     *   'wss'                 => false
      * ]
      *
      * or
@@ -55,6 +56,7 @@ class WampConnectionFactory implements ConnectionFactory
             'initial_retry_delay' => 1.5,
             'max_retry_delay' => 300,
             'retry_delay_growth' => 1.5,
+            'wss'                 => false
         ], $config);
 
         $this->config = $config;
@@ -69,8 +71,8 @@ class WampConnectionFactory implements ConnectionFactory
 
     private function establishConnection(): Client
     {
-        $uri = sprintf('ws://%s:%s', $this->config['host'], $this->config['port']);
-
+        $protocol = $this->config['wss] ? 'wss' : 'ws';
+        $uri = sprintf('%s://%s:%s', $protocol, $this->config['host'], $this->config['port']);
         $client = new Client('realm1');
         $client->addTransportProvider(new PawlTransportProvider($uri));
         $client->setReconnectOptions([
@@ -87,7 +89,7 @@ class WampConnectionFactory implements ConnectionFactory
     {
         $dsn = Dsn::parseFirst($dsn);
 
-        if (false === in_array($dsn->getSchemeProtocol(), ['wamp', 'ws'], true)) {
+        if (false === in_array($dsn->getSchemeProtocol(), ['wamp', 'ws', 'wss'], true)) {
             throw new \LogicException(sprintf('The given scheme protocol "%s" is not supported. It must be "wamp"', $dsn->getSchemeProtocol()));
         }
 
@@ -98,6 +100,7 @@ class WampConnectionFactory implements ConnectionFactory
             'initial_retry_delay' => $dsn->getFloat('initial_retry_delay'),
             'max_retry_delay' => $dsn->getDecimal('max_retry_delay'),
             'retry_delay_growth' => $dsn->getFloat('retry_delay_growth'),
+            'wss' => $dsn->getSchemeProtocol() === 'wss',
         ]), function ($value) { return null !== $value; });
     }
 }
